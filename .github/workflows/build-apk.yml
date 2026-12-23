@@ -25,7 +25,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Debug APK yig'ish
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --console=plain
 
       - name: APK ni artifact sifatida saqlash
         uses: actions/upload-artifact@v4
