@@ -1,0 +1,83 @@
+name: Fix Marvelpayer Layout
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Move flat files into folders
+        run: |
+          mkdir -p .github/workflows app/src/main/java/com/marvelpayer/app app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26 app/src/main/res/values
+
+          [ -f build-apk.yml ] && mv build-apk.yml .github/workflows/build-apk.yml || true
+          [ -f AndroidManifest.xml ] && mv AndroidManifest.xml app/src/main/AndroidManifest.xml || true
+          [ -f MainActivity.kt ] && mv MainActivity.kt app/src/main/java/com/marvelpayer/app/MainActivity.kt || true
+          [ -f MediaRepository.kt ] && mv MediaRepository.kt app/src/main/java/com/marvelpayer/app/MediaRepository.kt || true
+          [ -f ic_launcher.xml ] && mv ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml || true
+          [ -f ic_launcher_background.xml ] && mv ic_launcher_background.xml app/src/main/res/drawable/ic_launcher_background.xml || true
+          [ -f ic_launcher_foreground.xml ] && mv ic_launcher_foreground.xml app/src/main/res/drawable/ic_launcher_foreground.xml || true
+          [ -f strings.xml ] && mv strings.xml app/src/main/res/values/strings.xml || true
+
+          if [ ! -f app/build.gradle.kts ]; then
+            cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.marvelpayer.app"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "com.marvelpayer.app"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+
+              buildFeatures {
+                  compose = true
+              }
+
+              composeOptions {
+                  kotlinCompilerExtensionVersion = "1.5.14"
+              }
+          }
+
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+              implementation("androidx.activity:activity-compose:1.9.1")
+              implementation(platform("androidx.compose:compose-bom:2024.06.00"))
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+              implementation("androidx.media3:media3-exoplayer:1.4.0")
+              implementation("androidx.media3:media3-ui:1.4.0")
+          }
+          EOF
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix Android folder layout" || true
+          git push
